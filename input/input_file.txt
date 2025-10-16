@@ -1,0 +1,75 @@
+### INSERT THE PARAMETERS NEEDED FOR THE SIMULATION:    description						parameter name
+#
+/Users/irenemini/Documents/software/clumPyLen-master/input/def_ang					#path to Lenstool deflection maps 			PATH_TO_def_angle 
+/Users/irenemini/Documents/software/clumPyLen-master/input/input_file.txt				#path to input file					PATH_TO_input_file 
+/Users/irenemini/Documents/software/clumPyLen-master/input/SED_Ygg					#path to SEDs from Ygg					PATH_TO_sed
+/Users/irenemini/Documents/software/clumPyLen-master/input/PSF						#path to PSF						PATH_TO_psf
+/Users/irenemini/Documents/software/clumPyLen-master/scripts_clumPyLib/simulazioni/cl_catalogue		#output dir for cl param				PATH_TO_clumps
+/Users/irenemini/Documents/software/clumPyLen-master/scripts_clumPyLib/simulazioni/fits			#output dir for fits files				PATH_TO_fits
+/Users/irenemini/Documents/software/clumPyLen-master/scripts_clumPyLib/simulazioni/host_catalogue	#output dir for host param				PATH_TO_host
+/Users/irenemini/Documents/software/clumPyLen-master/scripts_clumPyLib/simulazioni/immagini		#output dir for images					PATH_TO_images
+yes									#Do you want to add the Perlin Noise to the disk?	ask_Perlin
+yes									#Do you want to add the spiral arms?			ask_spiral
+2									#Number of spiral arms					Na
+0.0025									#HR IMAGE pix_scale in arcsec/pix 			pix_scale
+0.00025									#HR unlensed IMAGE pix_scale in arcsec/pix 		pix_scale_unl	
+M0416									#CLUSTER name 						cluster
+0.396									#CLUSTER redshift 					zl
+'64.038142 -24.067472'							#CLUSTER coordinates in degrees 			coords 
+20000									#HR - BLUE (Angstrom)					blue_
+30000									#HR - GREEN (Angstrom)					green_
+50000									#HR - RED (Angstrom)					red_
+1e8									#SOURCE mass total in M_sol				mass_total (sommando alla buona le masse dei cores in Messa et al. 2023)
+6.145									#SOURCE redshift 					z_s
+[-42,-29]								#SOURCE lensed sizex in arcsec 				sizex [-46,-29]	
+[12,25]									#SOURCE lensed sizey in arcsec 				sizey [8,25] 	 
+5									#SOURCE size in arcsec - unlensed 			size_unl
+-13.716581								#SOURCE x position in arcsec 				gal_x 
+3.6176634								#SOURCE y position in arcsec 				gal_y 
+1e7									#SOURCE mass bulge in M_sol (from observations) 	Mass_bul
+7.95000e5								#SOURCE mass bulge in M_sol (from Yggdrasil) 		Mass_bul_Y
+0.1									#SOURCE Reff bulge in arcsec				Re_bul
+4.0									#SOURCE bulge Sersic index				n_bul
+1.0									#SOURCE bulge axis ratio				q_bul
+np.pi/8									#SOURCE bulge position angle 				pa_bul
+[43.289, 39.182, 38.449, 40.211]					#SOURCE bulge ABmag for JWST/SW				Mag_Y_1Gy_J_SW
+[36.869, 36.139, 35.942, 36.003]					#SOURCE bulge ABmag for JWST/LW				Mag_Y_1Gy_J_LW
+[57.706, 58.270, 46.122] 						#SOURCE bulge ABmag for HST/ACS 			Mag_Y_1Gy_H_ACS
+[40.928, 39.730, 39.134] 						#SOURCE bulge ABmag for HST/WFC3 			Mag_Y_1Gy_H_WFC3
+9e7									#SOURCE mass disk in M_sol (from observations)  	Mass_disk
+8.04e5									#SOURCE mass disk in M_sol (from Yggdrasil) 		Mass_disk_Y
+0.18									#SOURCE Reff disk in arcsec				Re_disk (corresponds to 1 kpc)
+1.0									#SOURCE disk Sersic index				n_disk
+1.0									#SOURCE disk axis ratio					q_disk
+np.pi/8									#SOURCE disk position angle 				pa_disk
+1e4									#SCHECHTER sampling 					mass_min
+1e7									#SCHECHTER sampling 					mass_max
+5e6 									#SCHECHTER sampling					trunc_mass
+2.0									#SCHECHTER power-law 					alpha
+1.0 									#SCHECHTER exp cut-off					gamma
+1.0 									#SCHECHTER exp cut-off					delta
+0.5									#AGES sampling						alpha_t
+1e6 									#AGES sampling 						t_min
+5e8									#AGES sampling 						t_max	
+[39.534, 37.793, 37.407, 38.159]				 	#SOURCE disk ABmag for JWST/SW 				Mag_Y_05Gy_J_SW
+[36.135, 35.529, 35.342, 35.410]					#SOURCE disk ABmag for JWST/LW 				Mag_Y_05Gy_J_LW
+[54.495, 54.768, 41.486] 						#SOURCE disk ABmag for HST/ACS 				Mag_Y_05Gy_H_ACS
+[38.364, 38.015, 37.774] 						#SOURCE disk ABmag for HST/WFC3 			Mag_Y_05Gy_H_WFC3
+0.8									#CLUMPS mass fraction 					fsub
+[525.0, 525.0, 534.0]							#Exposure times HST/ACS					Texp_H_ACS 
+[0.0159581, 0.0818812, 0.0641652]					#Flux sky HST/ACS in e-/sec/pix				Flux_sky_H_ACS 
+[502.93, 502.93, 502.93]						#Exposure times HST/WFC3				Texp_H_WFC3 
+[0.301036, 0.287046, 0.301267]						#Flux sky HST/WFC3 in e-/sec/pix			Flux_sky_H_WFC3
+[3779.34, 2920.4, 2920.4, 3349.872]					#Exposure times JWST/SW					Texp_J_SW 
+[2920.4, 2920.4, 3779.34, 3349.872]					#Exposure times JWST/LW					Texp_J_LW 
+[0.20129, 0.20776, 0.160606, 0.207835]					#Flux sky JWST/SW in e-/s/pix				Flux_sky_J_SW 
+[0.0948052, 0.0935602, 0.2402224, 0.173829]				#Flux sky JWST/LW in e-/s/pix				Flux_sky_J_LW 
+[28.02, 28.02, 28.02, 28.02]						#ZP JWST SW						ZP_J_SW
+[26.49, 26.49, 26.49, 26.49]						#ZP JWST LW						ZP_J_LW
+[25.646, 26.484, 25.932]						#ZP HST ACS						ZP_H_ACS
+[26.2687, 25.9463, 26.2303]						#ZP HST WFC3						ZP_H_WFC3
+[0.05, 0.13, 0.031, 0.063]						#pix scale instruments (ACS,WFC3,SW,LW)			pix_scl_instr
+[0.007775, 0.007775, 0.007775, 0.007775]				#pix scale PSF JWST SW					pix_scl_PSF_J_SW
+[0.04, 0.04, 0.04, 0.04]						#pix scale PSF JWST LW					pix_scl_PSF_J_LW
+[0.0495, 0.0495, 0.0495]						#pix scale PSF HST ACS					pix_scl_PSF_H_ACS
+[0.13, 0.13, 0.13]							#pix scale PSF HST WFC3					pix_scl_PSF_H_WFC3
