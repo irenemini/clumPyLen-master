@@ -4,44 +4,6 @@
 It allows users to build realistic models of high-redshift galaxies (including disks, bulges, and star-forming clumps) and produce mock observations that reproduce instrumental effects from telescopes such as JWST and HST.
 It combines an interactive simulation script with a dedicated library, **clumPyLib**, which provides some physical and photometric functions.
 
-## Repository structure
-
-clumPyLen-master/
-├── clumPyLib/ # Core library with the main functions
-│ ├── __init__.py #
-│ ├── io_utils.py
-│ ├── photometry.py
-│ ├── sampling.py
-│ ├── plot_clumps.py
-│ ├── menu.py
-│ ├── pointsrc_mod.py
-│ ├── perlin_parall.py
-│ ├── spiral_mod.py
-│ └── sersic_numba_mod.py
-│
-├── scripts_clumPyLib/ 
-│ └── simulazioni/ # Output directory (FITS files, images, txt files)
-│    ├── cl_catalogue/      # Properties of the simulated clumps
-│    ├── fits/              # FITS files of the final lensed images
-│    ├── host_catalogue/    # Properties of the host galaxy
-│    └── immagini/          # Plots
-│
-├── clumPyLen.py # Main code to run the simulations
-│
-├── input # Input directory 
-│ ├── def_ang/
-│ ├── PSF/
-│ ├── SED_Ygg/
-│ ├── input_file.txt
-│ ├── Ygg_M0416_HST_ACS.txt
-│ ├── Ygg_M0416_HST_WFC3.txt
-│ ├── Ygg_M0416_JWST_SW.txt
-│ └── Ygg_M0416_JWST_LW.txt
-│
-├── requirements.txt
-├── setup.py
-└── README.md
-
 ### Note
 Some functions in clumPyLib (e.g., pointsrc_mod.py, perlin_parall.py, spiral_mod.py, sersic_numba_mod.py) are adapted from the private package pyLensLib. 
 These modified versions are included directly in this repository, but the code still depends on pyLensLib for other functions.
