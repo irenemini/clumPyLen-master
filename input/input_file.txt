@@ -1,0 +1,85 @@
+### INSERT THE PARAMETERS NEEDED FOR THE SIMULATION:    	description						parameter name
+#
+input/def_ang							# Path to Lenstool deflection maps 			PATH_TO_def_angle 
+input/PSF							# Path to PSF						PATH_TO_psf
+input/photometry    						# Path to photometric reference tables  		PATH_TO_photometry
+None			   					# Path to observed clump catalogue 			PATH_TO_observed_clumps
+output/cl_catalogue						# output dir for cl param				PATH_TO_clumps
+output/fits							# output dir for fits files				PATH_TO_fits
+output/host_catalogue						# output dir for host param				PATH_TO_host
+output/immagini							# output dir for images					PATH_TO_images
+test_massimo							# Depending on Schechter				scenario
+lenstool                                  			# Lens modelling software                 		lens_model
+None					    			# GLAFIC FITS cube                         		glafic_file
+342.183210   							# Reference right ascension in degrees    		ra_c
+-44.530878 							# Reference declination in degrees        		dec_c
+S1063.par	                             			# Lenstool parameter file                 		lenstool_parfile
+S1063_angx.fits			                       		# Lenstool x deflection map               		lenstool_filex
+S1063_angy.fits			                       		# Lenstool y deflection map               		lenstool_filey
+1.0                                     			# Lenstool normalization redshift         		zsnorm
+0.4   								# Clump patch size in arcsec    			patch_size
+no								# Do you want to add the Perlin Noise to the disk?	ask_Perlin
+no								# Do you want to add the spiral arms?			ask_spiral
+2								# Num of spiral arms					Na_spiral
+5.0      							# Spiral arm amplitude             			A_spiral
+100.0    							# Spiral arm parameter Phid        			Phid_spiral
+10.0     							# Spiral arm parameter alpha       			alpha_spiral
+0.0      							# Spiral arm inclination           			phi_spiral
+0.004								# HR IMAGE pix_scale in arcsec/pix 			pix_scale
+0.001								# HR unlensed IMAGE pix_scale in arcsec/pix 		pix_scale_unl
+10								# oversample						overs
+S1063								# CLUSTER name 						cluster
+0.3480								# CLUSTER redshift 					zl
+'342.18321 -44.530878'						# CLUSTER coordinates in degrees 			coords 
+1.0e9								# SOURCE mass total in M_sol 				mass_source 
+3.6045								# SOURCE redshift 					zs
+80.0								# SOURCE lensed size in arcsec				size
+4.0								# SOURCE size in arcsec - unlensed 			size_unl
+5.03796								# SOURCE x position in arcsec 				gal_x 
+2.61722								# SOURCE y position in arcsec 				gal_y 
+yes								# Include the disk component     			ask_disk
+no								# Include the bulge component    			ask_bulge
+0.0	    							# Bulge-to-total host stellar mass ratio     		B_T
+7.205254e5							# SOURCE mass disk in M_sol (from Bpp)		 	mass_disk_ref
+0.20								# SOURCE Reff disk in arcsec				Re_disk
+1.0								# SOURCE disk Sersic index				n_disk
+0.7								# SOURCE disk axis ratio				q_disk
+np.pi/8								# SOURCE disk position angle 				pa_disk
+3.0e8								# SOURCE disk age					disk_age
+None								# SOURCE mass bulge in M_sol (from Bpp or Ygg)	 	mass_bulge_ref
+None								#SOURCE Reff bulge in arcsec				Re_bulge
+None								#SOURCE bulge Sersic index				n_bulge
+None								#SOURCE bulge axis ratio				q_bulge
+None								#SOURCE bulge position angle 				pa_bulge
+None								#SOURCE bulge age					bulge_age
+'JWST_SW'    							#reference telescope					ref_telescope
+'F150W'      							#reference filter					ref_filter
+['JWST_SW', 'JWST_LW']						#telescopes						telescope
+['F150W', 'F200W']    						#JWST SW filters    					filters_JWST_SW
+['F277W', 'F356W', 'F410M', 'F444W']    			#JWST LW filters    					filters_JWST_LW
+[34.1329, 33.5358]						#SOURCE disk ABmag for JWST/SW				mag_disk_ref_SW
+[33.4941, 33.4716, 33.4407, 33.4244]				#SOURCE disk ABmag for JWST/LW 				mag_disk_ref_LW
+[None, None]							#SOURCE bulge ABmag for JWST/SW				mag_bulge_ref_SW
+[None, None, None, None]					#SOURCE bulge ABmag for JWST/LW 			mag_bulge_ref_LW
+1e5								# MF sampling 						mass_min
+1e8								# MF sampling 						mass_max
+50.0    							# Median effective radius in pc 			reff_median
+0.5    								# Lognormal dispersion in natural logarithm 		reff_sigma
+0.5    								# Clump Sersic index 					n_clump
+1.0    								# Clump axis ratio 					q_clump
+2.0								# MF power-law 						alpha
+None								# Fixed synthetic clump age (yr)			other_ages	
+5e6								# Minimum synthetic clump age (yr)			age_min
+1e8								# Maximum synthetic clump age (yr)			age_max
+0.1								# CLUMPS mass fraction 					fsub
+[81208.67, 71116.67]						# Exposure times JWST/SW				Texp_J_SW
+[80352.00, 70080.00, 60264.00, 141860.00]			# Exposure times JWST/LW				Texp_J_LW 
+[0.00251986, 0.00230289]					# Flux sky JWST/SW in 10nJy				Sigma_real_10nJy_J_SW 
+[0.00350802, 0.00338363, 0.00597631, 0.00351356]		# Flux sky JWST/LW in 10nJy				Sigma_real_10nJy_J_LW 	
+[28.02, 28.02]							# ZP JWST SW						ZP_J_SW
+[26.49, 26.49, 26.49, 26.49]					# ZP JWST LW						ZP_J_LW
+[1.501, 1.988]							# reference wavelength associated JWST/SW filters	lambda_obs_SW
+[2.776, 3.565, 4.083, 4.402]					# reference wavelength associated JWST/LW filters	lambda_obs_LW
+[0.02, 0.04]							# pix scale instruments (SW,LW)				pix_scl_instr
+[0.007775, 0.007775]						# pix scale PSF JWST SW					pix_scl_PSF_J_SW
+[0.04, 0.04, 0.04, 0.04]					# pix scale PSF JWST LW					pix_scl_PSF_J_LW
