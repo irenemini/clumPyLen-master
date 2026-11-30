@@ -1,0 +1,15 @@
+numpy
+astropy
+scipy
+matplotlib
+tqdm
+photutils
+simple-term-menu
+h5py
+numba
+scikit-image
+noise
+shapely
+
+# Private package (requires separate installation)
+# pyLensLib
