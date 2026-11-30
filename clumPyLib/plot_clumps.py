@@ -16,7 +16,7 @@ def plot_clumps(
     Plot clump properties: Mass vs R_eff and Mass vs Age with histogram.
     """
 
-    output_dir = PATH_TO_images / cluster / scenario / 'clumps'
+    output_dir = PATH_TO_images / cluster / scenario 
     output_dir.mkdir(parents=True, exist_ok=True)
     
     r_eff = r_eff.to_value(u.pc) if hasattr(r_eff, 'to_value') else np.asarray(r_eff, dtype=float)
