@@ -1,8 +1,0 @@
-numpy
-astropy
-scipy
-matplotlib
-tqdm
-photutils
-simple-term-menu
-pyLensLib #private package
