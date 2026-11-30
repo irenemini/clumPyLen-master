@@ -1,166 +1,298 @@
 import numpy as np
+from pathlib import Path
 from astropy import units as u
-from typing import List, Tuple
 from pyLensLib.samplers import sample2Dimage
-from clumPyLib.io_utils import read_input_file
+from clumPyLib.catalog_io import read_input_file
+    
+def sample_mass_dist_powerlaw(alpha: float = 2.0, xmin: float = 1e4, xmax: float = 1e13, masstotlim: float = 1e8, nrx: int = 999) -> np.ndarray:
+    """
+    Sample clump masses from a power-law mass function.
 
-def sample_mass_dist_sch(
-    alpha: float = 2.0,
-    gamma: float = 1.0,
-    delta: float = 1.0,
-    xstar: float = 8.5e12,
-    xmin: float = 1e4,
-    xmax: float = 1e13,
-    masstotlim: float = 1e8,
-    nrx: int = 999
-) -> np.ndarray:
+    Masses are drawn from dN/dM proportional to M^(-alpha), between xmin and xmax, until the cumulative mass reaches masstotlim.
     """
-    Sample clump masses from a Schechter-like mass distribution.
-    """
-    #CALCULATE VALUES of PDF (not normalized)
+    # Define logarithmically spaced mass bins and evaluate the power-law PDF
     f=np.zeros(nrx)
     lxmin=np.log10(xmin)
     lxmax=np.log10(xmax)
     ldx=(lxmax-lxmin)/nrx
-    seq=np.zeros(nrx)
-    for i in range(0,nrx):seq[i]=i
+    seq=np.arange(nrx)
     lx=(lxmax-lxmin)*seq/(nrx) + lxmin + 0.5*ldx
-    for ix in range(0,nrx):
+    
+    for ix in range(nrx):
         xtmp=10.**lx[ix]
-        f[ix]=xtmp**(-alpha)*np.exp(-delta*(xtmp/xstar)**gamma)
-    #calc normalisation
+        f[ix]=xtmp**(-alpha)
+        
+    # Normalize the PDF by integrating over the mass bins
     A=0
-    for ix in range(0,nrx):
+    for ix in range(nrx):
         dx=10.**(lx[ix]+0.5*ldx)-10.**(lx[ix]-0.5*ldx)
         cum=f[ix]*dx
         A+=cum
     A=1/A
-    #CALCULATE NORM + PDF
+    
+    # Apply the normalization factor
     PDF=A*f
-    #CALCULATE CDF
+    
+    # Compute the cumulative distribution function (CDF)
     CDF=np.zeros(nrx)
     dx=10.**(lx[0]+0.5*ldx)-10.**(lx[0]-0.5*ldx)
     CDF[0]=PDF[0]*dx
     for ix in range(1,nrx):
         dx=10.**(lx[ix]+0.5*ldx)-10.**(lx[ix]-0.5*ldx)
         CDF[ix]=CDF[ix-1]+PDF[ix]*dx
-    #NOW SAMPLE FROM THE CDF
-    xs,summass=[],0
-    while summass<masstotlim:
-        #
+        
+    # Draw masses by inverse transform sampling until the mass budget is reached
+    xs, summass = [], 0
+    while summass < masstotlim:
         cran=np.random.uniform(size=1)[0]
-        #
         cmin=np.where(CDF < cran)
         cmax=np.where(CDF > cran)
-        cdfmin=CDF[0]
-        if len(cmin[0]) == 0: cmass=10.**lx[0]
-        elif cmin[0][0] >= 0:
-            cdfmin=CDF[cmin[0][np.size(cmin[0])-1]]
-            cdfmax=CDF[cmax[0][0]]
-            frac=(cran-cdfmin)/(cdfmax-cdfmin)
-            xsmin=lx[np.where(CDF == cdfmin)]
-            xsmax=lx[np.where(CDF == cdfmax)]
-            cmass=10.**(frac*(xsmax-xsmin)+xsmin)[0]
+        if len(cmin[0]) == 0:
+            cmass=10.**lx[0]
+        else:
+            idx_min = cmin[0][-1]
+            idx_max = cmax[0][0]
+            cdfmin = CDF[idx_min]
+            cdfmax = CDF[idx_max]
+            frac = (cran - cdfmin) / (cdfmax - cdfmin)
+            xsmin = lx[idx_min]
+            xsmax = lx[idx_max]
+            cmass = 10.**(xsmin + frac * (xsmax - xsmin))
         xs.append(cmass)
         summass+=cmass
+    
     xs=np.asarray(xs)
     return xs
 
-def sample_ages(
-    alpha_t: float = 0.5,
-    t_min: float = 1e6,
-    t_max: float = 5e8,
-    nrx: int = 999,
-    N_cl: int = 100
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Sample clump ages from a power-law distribution
-    """
-    f=np.zeros(nrx)
-    xtmp = np.zeros(nrx)
-    ltmin=np.log10(t_min)
-    ltmax=np.log10(t_max)
-    ldx=(ltmax-ltmin)/nrx
-    seq=np.zeros(nrx)
-    
-    for i in range(0,nrx):seq[i]=i
-    lx=(ltmax-ltmin)*seq/(nrx) + ltmin + 0.5*ldx
-    for ix in range(0,nrx):
-        xtmp[ix]=10.**lx[ix]
-        f[ix]=xtmp[ix]**(-alpha_t)
-    
-    f = f/np.sum(f)
-    
-    ages = np.random.choice(xtmp,N_cl,p=f)
-    eta = []
-    for i in range(N_cl):
-        eta.append('%.0e' % ages[i])
-    ages_cl = np.array(eta)
-    
-    return ages, ages_cl
+
 
 def create_clumps(
-    npix_unl: int,
-    size_unl: float,
-    seGAL_unl: np.ndarray,
-    dl_pc: float,
-    zp: float,
-    zs: float,
-    gal_x: float,
-    gal_y: float,
-    fsub: float,
-    mass_bulge: float,
-    mass_disk: float,
-    mass_total: float,
-    alpha: float,
-    gamma: float,
-    delta: float,
-    mass_min: float,
-    mass_max: float,
-    trunc_mass: float,
+    npix_unl,
+    size_unl,
+    seGAL_unl,
+    zs,
+    gal_x,
+    gal_y,
+    fsub,
+    mass_source,
+    alpha,
+    mass_min,
+    mass_max,
     co,
-    cluster: str,
-    PATH_TO_input_file: str
-) -> Tuple[int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    PATH_TO_input_file,
+    include_observed=True
+):
     """
-    Generate clump properties: position, radius, Sersic index, position angle, axis ratio, masses, and ages.
+    Generate synthetic clumps, optionally including observed clumps.
+
+    Synthetic masses follow a power-law distribution, effective radii follow a lognormal distribution, and positions are sampled from the unlensed host-galaxy light distribution.
+
+    Synthetic ages are either fixed or uniformly sampled within a specified interval. Observed clump properties are read from an external catalogue specified in the input file.
+
+    Return the intrinsic properties of the complete clump population.
     """
 
-    # Total mass in clumps
-    mass_clumps = mass_disk * fsub
-    print('Mass chosen: total:', f"{mass_total:e}", '; bulge:', f"{mass_bulge:e}", '; disc:', f"{mass_disk:e}", '; clumps:', f"{mass_clumps:e}", 'M_sun')
+    # Define the total stellar mass allocated to clumps
+    mass_clumps = mass_source * fsub
 
-    # Sample clump masses
-    mass_cl = sample_mass_dist_sch(alpha=alpha, gamma=gamma, delta=delta, xstar=trunc_mass, xmin=mass_min, xmax=mass_max, masstotlim=mass_clumps)
+    # Load the literature-derived clump properties
+    if include_observed:
+        catalogue_path = Path(read_input_file(
+            PATH_TO_input_file, "PATH_TO_observed_clumps"
+        ))
+
+        if not catalogue_path.is_absolute():
+            catalogue_path = Path(PATH_TO_input_file).resolve().parent.parent / catalogue_path
+
+        observed = np.genfromtxt(
+            catalogue_path,
+            delimiter=",",
+            names=True,
+            dtype=float,
+            ndmin=1
+        )
+
+        required_columns = (
+            "mass", "reff_pc", "age_yr", "x_arcsec", "y_arcsec"
+        )
+
+        if observed.size == 0:
+            raise ValueError("The observed clump catalogue is empty.")
+
+        if observed.dtype.names is None or not all(
+            col in observed.dtype.names for col in required_columns
+        ):
+            raise ValueError(
+                "The observed clump catalogue must contain: "
+                + ", ".join(required_columns)
+            )
+
+        mass_input = np.atleast_1d(observed["mass"])
+        reff_input = np.atleast_1d(observed["reff_pc"])
+        ages_input = np.atleast_1d(observed["age_yr"])
+        pos_x_input = np.atleast_1d(observed["x_arcsec"])
+        pos_y_input = np.atleast_1d(observed["y_arcsec"])
+
+        if any(
+            not np.all(np.isfinite(values))
+            for values in (
+                mass_input, reff_input, ages_input,
+                pos_x_input, pos_y_input
+            )
+        ):
+            raise ValueError(
+                "The observed clump catalogue contains invalid values."
+            )
+
+        if (
+            np.any(mass_input <= 0)
+            or np.any(reff_input <= 0)
+            or np.any(ages_input <= 0)
+        ):
+            raise ValueError(
+                "Observed masses, radii, and ages must be positive."
+            )
+
+        n_observed = len(mass_input)
+
+        # Reserve the observed mass before sampling synthetic clumps
+        mass_synthetic = mass_clumps - mass_input.sum()
+
+        if mass_synthetic < 0:
+            raise ValueError(
+                "Observed clump masses exceed the total clump mass budget."
+            )
+
+    else:
+        n_observed = 0
+        mass_synthetic = mass_clumps
+
+    # Sample synthetic masses from a power-law mass function
+    if mass_synthetic > 0:
+        mass_random = sample_mass_dist_powerlaw(
+            alpha=alpha,
+            xmin=mass_min,
+            xmax=mass_max,
+            masstotlim=mass_synthetic
+        )
+    else:
+        mass_random = np.array([], dtype=float)
+
+    n_synthetic = len(mass_random)
+
+    # Combine observed and synthetic masses
+    if include_observed:
+        mass_cl = np.concatenate((mass_input, mass_random))
+    else:
+        mass_cl = mass_random
+
     N_cl = len(mass_cl)
-    print(f'Simulating {N_cl} clumps.')
 
-    # Compute effective radii
-    r_eff = np.zeros(N_cl)
-    r_eff_mean = np.zeros(N_cl)
-    dist_min = np.zeros(N_cl)
-    dist_max = np.zeros(N_cl)
-    
-    r_eff_mean = 2.55 * (mass_cl/1e4)**0.24  # pc
-    sigma = 0.3
-    r_eff = r_eff_mean * np.random.lognormal(0, sigma, N_cl) * u.pc
+    print(
+        f"Simulating {N_cl} clumps "
+        f"({n_observed} observed, {n_synthetic} synthetic)."
+    )
+
+    # Sample synthetic effective radii from a lognormal distribution
+    reff_median = read_input_file(PATH_TO_input_file, "reff_median")
+    reff_sigma = read_input_file(PATH_TO_input_file, "reff_sigma")
+
+    reff_random = (
+        np.random.lognormal(
+            np.log(reff_median),
+            reff_sigma,
+            n_synthetic
+        ) * u.pc
+    )
+
+    if include_observed:
+        r_eff = np.concatenate((
+            reff_input * u.pc,
+            reff_random
+        ))
+    else:
+        r_eff = reff_random
+
+    # Convert physical radii to angular radii
     d_A = co.angular_diameter_distance(zs)
-    arcsec = (r_eff / d_A).to(u.arcsec, u.dimensionless_angles())
+    arcsec = (r_eff / d_A).to(
+        u.arcsec, u.dimensionless_angles()
+    )
 
-    # Sample clump positions
-    pos_x, pos_y = sample2Dimage(seGAL_unl.T, n=N_cl)
-    pos_x_arcsec = (pos_x - npix_unl/2) * (size_unl / npix_unl) + gal_x
-    pos_y_arcsec = (pos_y - npix_unl/2) * (size_unl / npix_unl) + gal_y
+    # Sample clump positions from the unlensed host light distribution
+    pos_x, pos_y = sample2Dimage(
+        seGAL_unl.T, n=N_cl
+    )
 
-    # Other clump parameters
-    se_ind = np.full(N_cl, 0.5)
+    pos_x_arcsec = ((pos_x - (npix_unl - 1) / 2) * (size_unl / (npix_unl - 1)) + gal_x)
+    pos_y_arcsec = ((pos_y - (npix_unl - 1) / 2) * (size_unl / (npix_unl - 1)) + gal_y)
+
+    # Assign measured positions to the observed clumps
+    if include_observed:
+        pos_x_arcsec[:n_observed] = pos_x_input
+        pos_y_arcsec[:n_observed] = pos_y_input
+
+    # Assign structural parameters
+    n_clump = read_input_file(PATH_TO_input_file, "n_clump")
+    q_clump = read_input_file(PATH_TO_input_file, "q_clump")
+
+    se_ind = np.full(N_cl, n_clump)
     pos_ang = np.random.rand(N_cl) * np.pi
-    ax_rat = np.random.rand(N_cl) * 0.7 + 0.3
+    ax_rat = np.full(N_cl, q_clump)
 
-    # Sample ages
-    alpha_t = read_input_file(PATH_TO_input_file, 'alpha_t')
-    t_min = read_input_file(PATH_TO_input_file, 't_min')
-    t_max = read_input_file(PATH_TO_input_file, 't_max')
-    ages, ages_cl = sample_ages(alpha_t=alpha_t, t_min=t_min, t_max=t_max, N_cl=N_cl)
+    # Read the synthetic clump age configuration
+    other_ages = read_input_file(
+        PATH_TO_input_file, "other_ages"
+    )
+    age_min = read_input_file(
+        PATH_TO_input_file, "age_min"
+    )
+    age_max = read_input_file(
+        PATH_TO_input_file, "age_max"
+    )
 
-    return N_cl, pos_x, pos_y, pos_x_arcsec, pos_y_arcsec, arcsec, r_eff, se_ind, pos_ang, ax_rat, mass_cl, ages_cl, ages
+    # Assign fixed or uniformly sampled ages to synthetic clumps
+    if other_ages is not None:
+
+        if age_min is not None or age_max is not None:
+            raise ValueError(
+                "Set either other_ages or age_min/age_max, not both."
+            )
+
+        if not np.isfinite(other_ages) or other_ages <= 0:
+            raise ValueError(
+                "other_ages must be positive and finite."
+            )
+
+        ages_random = np.full(n_synthetic, other_ages)
+
+    else:
+
+        if age_min is None or age_max is None:
+            raise ValueError(
+                "Both age_min and age_max are required "
+                "when other_ages is None."
+            )
+
+        if (
+            not np.isfinite(age_min)
+            or not np.isfinite(age_max)
+            or age_min <= 0
+            or age_max < age_min
+        ):
+            raise ValueError(
+                "Age limits must be finite, positive, "
+                "and age_max >= age_min."
+            )
+
+        ages_random = np.random.uniform(
+            age_min, age_max, n_synthetic
+        )
+
+    # Combine observed and synthetic ages
+    if include_observed:
+        ages = np.concatenate((ages_input, ages_random))
+    else:
+        ages = ages_random
+
+    return (N_cl, pos_x, pos_y, pos_x_arcsec, pos_y_arcsec, arcsec, r_eff, se_ind, pos_ang, ax_rat, mass_cl, ages, n_observed)

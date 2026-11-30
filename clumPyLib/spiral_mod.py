@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
-class spiral(object):
+class spiral:
     """
     Add a spiral structure to an exponential disc. The class implements
     the model of Metcalf et al. (2019), Eq. 2
@@ -15,7 +15,8 @@ class spiral(object):
         :param Na: number of spiral arms
         :param Phid: disc phase
         :param alpha: looping parameter
-        :param phi: tilting angle (O=face-on, pi=edge-on)
+        :param phi: inclination angle (0=face-on, pi/2=edge-on)
+        :param z0: Gaussian smoothing scale in arcsec
         """
         self.se = se
         self.A = A
@@ -80,7 +81,7 @@ class spiral(object):
         Add spiral structure to the smooth disc
         :return: image including spiral structure (conserving flux)
         """
-        px = self.se.sizex / (self.se.Nx - 1)
+        px = self.se.size_unl / (self.se.npix_unl - 1)
         x = np.cos(self.se.pa) * (self.se.x1_ - self.se.ys1) + np.sin(self.se.pa) * (self.se.x2_ - self.se.ys2)
         y = (-np.sin(self.se.pa) * (self.se.x1_ - self.se.ys1) + np.cos(self.se.pa) * (self.se.x2_ - self.se.ys2)) / (np.cos(self.phi) + 1.e-2)
         r = np.sqrt(x ** 2 + y ** 2)
