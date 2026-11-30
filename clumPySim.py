@@ -187,7 +187,7 @@ if __name__ == "__main__":
     scenario = read_input_file(PATH_TO_input_file, "scenario")
     
     # Define the output paths for the simulation catalogues
-    catalog_dir = PATH_TO_clumps / cluster / scenario / 'clumps'
+    catalog_dir = PATH_TO_clumps / cluster / scenario
     catalog_dir.mkdir(parents=True, exist_ok=True)
 
     host_catalog = PATH_TO_host / cluster / scenario / 'host_parameters.h5'
