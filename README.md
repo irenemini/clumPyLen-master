@@ -512,7 +512,7 @@ The simulation outputs are organized according to the selected cluster and scena
 The stellar clump catalogues are saved in:
 
 ```text
-output/cl_catalogue/<cluster>/<scenario>/clumps/
+output/cl_catalogue/<cluster>/<scenario>/
 ```
 
 Two HDF5 files are generated.
