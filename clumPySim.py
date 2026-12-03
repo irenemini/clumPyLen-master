@@ -111,6 +111,64 @@ if __name__ == "__main__":
     size = read_input_file(PATH_TO_input_file, "size")
     pix_scale = read_input_file(PATH_TO_input_file, "pix_scale")
     npix = int(size / pix_scale)
+
+    try:
+        sizex = read_input_file(PATH_TO_input_file, "sizex")
+    except KeyError:
+        sizex = None
+
+    try:
+        sizey = read_input_file(PATH_TO_input_file, "sizey")
+    except KeyError:
+        sizey = None
+
+    if sizex is None and sizey is None:
+
+        size_x = size
+        size_y = size
+
+        npix_x = npix
+        npix_y = npix
+
+        grid_kwargs = {
+            'size': size,
+            'Npix': npix
+        }
+
+    elif sizex is not None and sizey is not None:
+
+        size_x = sizex[1] - sizex[0]
+        size_y = sizey[1] - sizey[0]
+
+        if size_x <= 0 or size_y <= 0:
+            raise ValueError("Invalid image boundaries.")
+
+        npix_x = int(round(size_x / pix_scale))
+        npix_y = int(round(size_y / pix_scale))
+
+        if min(npix_x, npix_y) < 2:
+            raise ValueError("Invalid image dimensions.")
+
+        pcx = sizex[0] + (np.arange(npix_x) + 0.5) * pix_scale
+        pcy = sizey[0] + (np.arange(npix_y) + 0.5) * pix_scale
+
+        if not np.isclose(pcx[1] - pcx[0],
+                          pcy[1] - pcy[0], atol=1e-6, rtol=0):
+            raise ValueError("Pixels must be square.")
+
+        grid_kwargs = {
+            'pcx': pcx,
+            'pcy': pcy
+        }
+
+    else:
+        raise ValueError("Both sizex and sizey must be provided.")
+
+    if sizex is None and sizey is None:
+        pixel_hr = size / (npix - 1)
+    else:
+        pixel_hr = pix_scale
+
     size_unl = read_input_file(PATH_TO_input_file, "size_unl")
     pix_scale_unl = read_input_file(PATH_TO_input_file, "pix_scale_unl")
     npix_unl = int(size_unl/pix_scale_unl)
@@ -138,24 +196,24 @@ if __name__ == "__main__":
     ask_disk = read_input_file(PATH_TO_input_file, "ask_disk") == "yes"
     ask_bulge = read_input_file(PATH_TO_input_file, "ask_bulge") == "yes"
     
-    mass_host = mass_source * (1-fsub)
-    
     if ask_disk and ask_bulge:
         B_T = read_input_file(PATH_TO_input_file, "B_T")
-        mass_disk = mass_host * (1-B_T)
-        mass_bulge = mass_host * B_T
+        mass_bulge = mass_source * B_T
+        mass_disk_total = mass_source * (1-B_T)
 
     elif ask_disk:
-        mass_disk = mass_host
         mass_bulge = 0.0
+        mass_disk_total = mass_source
 
     elif ask_bulge:
-        mass_disk = 0.0
-        mass_bulge = mass_host
+        mass_bulge = mass_source
+        mass_disk_total = 0.0
 
     else:
         raise ValueError("At least one host component must be included.")
-        
+
+    mass_disk = mass_disk_total * (1-fsub)
+
     # Read the structural parameters of the host components
 
     if ask_disk:
@@ -186,6 +244,11 @@ if __name__ == "__main__":
     
     scenario = read_input_file(PATH_TO_input_file, "scenario")
     
+    try:
+        region = read_input_file(PATH_TO_input_file, "region")
+    except KeyError:
+        region = None
+    
     # Define the output paths for the simulation catalogues
     catalog_dir = PATH_TO_clumps / cluster / scenario
     catalog_dir.mkdir(parents=True, exist_ok=True)
@@ -204,7 +267,7 @@ if __name__ == "__main__":
         filter_idx = filters.index(reference_filter)
         print('The reference filter for the clumps positions is', reference_filter, reference_telescope)
         zp = ZP_J_SW[filter_idx]
-        ob = observation(size=size, Npix=npix, zp=zp)
+        ob = observation(size=size_x, Npix=npix_x, zp=zp, shape=(npix_y, npix_x))
     
         # Select the host component used to sample clump positions
 
@@ -227,11 +290,7 @@ if __name__ == "__main__":
                 'zs': zs
             }
 
-            se_disk = sersic(size=size, Npix=npix, gl=df,
-                             save_unlensed=True, size_unlensed=size_unl,
-                             y1_unlensed=gal_x, y2_unlensed=gal_y,
-                             npix_unlensed=npix_unl,
-                             save_unlensed_recenter=True, **kwargs_disk)
+            se_disk = sersic(gl=df, **grid_kwargs, save_unlensed=True, size_unlensed=size_unl, y1_unlensed=gal_x, y2_unlensed=gal_y, npix_unlensed=npix_unl, save_unlensed_recenter=True, **kwargs_disk)
 
             se = se_disk.image.copy()
             se_unl = se_disk.image_unlensed.copy()
@@ -255,11 +314,7 @@ if __name__ == "__main__":
                 'zs': zs
             }
 
-            se_bulge = sersic(size=size, Npix=npix, gl=df,
-                              save_unlensed=True, size_unlensed=size_unl,
-                              y1_unlensed=gal_x, y2_unlensed=gal_y,
-                              npix_unlensed=npix_unl,
-                              save_unlensed_recenter=True, **kwargs_bulge)
+            se_bulge = sersic(gl=df, **grid_kwargs, save_unlensed=True, size_unlensed=size_unl, y1_unlensed=gal_x, y2_unlensed=gal_y, npix_unlensed=npix_unl, save_unlensed_recenter=True, **kwargs_bulge)
 
             se = se_bulge.image.copy()
             se_unl = se_bulge.image_unlensed.copy()
@@ -299,7 +354,7 @@ if __name__ == "__main__":
             gal_x=gal_x,
             gal_y=gal_y,
             fsub=fsub,
-            mass_source = mass_source,
+            mass_source = mass_disk_total,
             alpha=alpha,
             mass_min=mass_min,
             mass_max=mass_max,
@@ -488,11 +543,11 @@ if __name__ == "__main__":
         mag_input = np.array([])
 
     zp = ZP[filter_idx]
-    ob = observation(size=size, Npix=npix, zp=zp)
+    ob = observation(size=size_x, Npix=npix_x, zp=zp, shape=(npix_y, npix_x))
         
     # Build the host galaxy in the selected observational filter
 
-    seGAL = np.zeros((npix, npix))
+    seGAL = np.zeros((npix_y, npix_x))
     seGAL_unl = np.zeros((npix_unl, npix_unl))
     
     if ask_disk:
@@ -529,11 +584,7 @@ if __name__ == "__main__":
             'zs': zs
         }
 
-        se_disk = sersic(size=size, Npix=npix, gl=df,
-                         save_unlensed=True, size_unlensed=size_unl,
-                         y1_unlensed=gal_x, y2_unlensed=gal_y,
-                         npix_unlensed=npix_unl,
-                         save_unlensed_recenter=True, **kwargs_disk)
+        se_disk = sersic(gl=df, **grid_kwargs, save_unlensed=True, size_unlensed=size_unl, y1_unlensed=gal_x, y2_unlensed=gal_y, npix_unlensed=npix_unl, save_unlensed_recenter=True, **kwargs_disk)
 
         se = se_disk.image.copy()
         se_unl = se_disk.image_unlensed.copy()
@@ -632,11 +683,7 @@ if __name__ == "__main__":
             'zs': zs
         }
 
-        se_bulge = sersic(size=size, Npix=npix, gl=df,
-                          save_unlensed=True, size_unlensed=size_unl,
-                          y1_unlensed=gal_x, y2_unlensed=gal_y,
-                          npix_unlensed=npix_unl,
-                          save_unlensed_recenter=True, **kwargs_bulge)
+        se_bulge = sersic(gl=df, **grid_kwargs, save_unlensed=True, size_unlensed=size_unl, y1_unlensed=gal_x, y2_unlensed=gal_y, npix_unlensed=npix_unl, save_unlensed_recenter=True, **kwargs_bulge)
 
         seGAL += se_bulge.image
         seGAL_unl += se_bulge.image_unlensed
@@ -661,8 +708,15 @@ if __name__ == "__main__":
     save_clump_photometry(unlensed_catalog, telescope[ntel], filters[filter_idx], mag_cl)
     
     # Divide the lensed image plane into patches for parallel rendering
-    x_edges = np.arange(-size/2, size/2 + patch_size, patch_size)
-    y_edges = np.arange(-size/2, size/2 + patch_size, patch_size)
+    if sizex is None and sizey is None:
+
+        x_edges = np.arange(-size/2, size/2 + patch_size, patch_size)
+        y_edges = np.arange(-size/2, size/2 + patch_size, patch_size)
+
+    else:
+
+        x_edges = np.arange(sizex[0], sizex[1] + patch_size, patch_size)
+        y_edges = np.arange(sizey[0], sizey[1] + patch_size, patch_size)
 
     # Collect the positions of all lensed clump images
     image_catalog = []
@@ -704,16 +758,13 @@ if __name__ == "__main__":
 
     for xmin, xmax, ymin, ymax, imgs_in_patch in patch_jobs:
 
-        sizex = (xmin, xmax)
-        sizey = (ymin, ymax)
+        sizex_patch = (xmin, xmax)
+        sizey_patch = (ymin, ymax)
 
         # Include each clump only once per patch
-        clump_ids = list(dict.fromkeys(
-            img["clump_id"] for img in imgs_in_patch
-        ))
+        clump_ids = list(dict.fromkeys(img["clump_id"] for img in imgs_in_patch))
 
-        args.append((clump_ids, sizex, sizey))
-
+        args.append((clump_ids, sizex_patch, sizey_patch))
 
     # Parameters shared by all rendering workers
     worker_params = (
@@ -761,7 +812,9 @@ if __name__ == "__main__":
                 x_patch_center,
                 y_patch_center,
                 size,
-                npix
+                npix,
+                sizex=sizex,
+                sizey=sizey
             )
 
     print("Finished rendering lensed clumps.")
@@ -792,10 +845,14 @@ if __name__ == "__main__":
     dec_c = read_input_file(PATH_TO_input_file, "dec_c")
         
     output_dir = PATH_TO_fits / cluster / scenario
+
+    if region is not None:
+        output_dir = output_dir / str(region)
+
     output_dir.mkdir(parents=True, exist_ok=True)
 
     hdu = fits.PrimaryHDU(seGAL)
-    formatHeader(hdu, ra_c, dec_c, size/((npix-1)*3600), npix)
+    formatHeader(hdu,ra_c,dec_c,pixel_hr / 3600,npix_x,sizex=sizex,sizey=sizey)
     hdu.header['BUNIT'] = 'count/s'
     hdu.writeto(output_dir / f'{filters[filter_idx]}_{telescope[ntel]}_HR.fits', overwrite=True)
     
@@ -807,8 +864,9 @@ if __name__ == "__main__":
     print('Saved HR images.')
 
     pix_scale_ins = PIX_scale_ins[ntel]
-    npix_ins = int(size/pix_scale_ins)
-    npix_ins_unl = int(size_unl/pix_scale_ins)
+    npix_ins_x = int(round(size_x / pix_scale_ins))
+    npix_ins_y = int(round(size_y / pix_scale_ins))
+    npix_ins_unl = int(size_unl / pix_scale_ins)
     
     texp = Texp[filter_idx]
     sigma_real_10nJy = Sigma_real_10nJy[filter_idx]
@@ -818,7 +876,7 @@ if __name__ == "__main__":
     flux_sky = sigma_real_counts**2 * texp
         
     # Set up the observational parameters and background noise
-    ob_inst = observation(size=size, Npix=npix_ins, zp=zp, texp=texp, bkg=flux_sky, bkg_counts_in = True)
+    ob_inst = observation(size=size_x,Npix=npix_ins_x,zp=zp,texp=texp,bkg=flux_sky,bkg_counts_in=True,shape=(npix_ins_y, npix_ins_x))
     ob_inst_unl = observation(size=size_unl, Npix=npix_ins_unl, zp=zp, texp=texp, bkg=flux_sky, bkg_counts_in = True)
     
     # Load and resample the PSF to the lensed and unlensed image pixel scales
@@ -839,14 +897,18 @@ if __name__ == "__main__":
     del seGAL_unl
         
     hdu = fits.PrimaryHDU(with_psf)
-    formatHeader(hdu, ra_c, dec_c, size/((npix-1)*3600), npix)
+    formatHeader(hdu,ra_c,dec_c,pixel_hr / 3600,npix_x,sizex=sizex,sizey=sizey)
     hdu.header['BUNIT'] = 'count/s'
     hdu.writeto(output_dir / f'{filters[filter_idx]}_{telescope[ntel]}_psf.fits', overwrite=True)
     print('Saved PSF images.')
     
     # Resample the PSF-convolved images to the instrument pixel scale, conserving total flux
-    factor = int(pix_scale_ins/pix_scale)
-    with_psf_telescope = with_psf.reshape(npix_ins, factor, npix_ins, factor).sum(axis=(1,3))
+    factor = int(round(pix_scale_ins / pix_scale))
+
+    if (npix_y != npix_ins_y * factor or npix_x != npix_ins_x * factor):
+        raise ValueError("Image dimensions are incompatible with rebinning.")
+
+    with_psf_telescope = with_psf.reshape(npix_ins_y,factor,npix_ins_x,factor).sum(axis=(1, 3))
     
     with_psf_telescope_unl = resize(with_psf_unl, (npix_ins_unl, npix_ins_unl))
     flux_tot_unl = with_psf_unl.sum()
@@ -854,6 +916,23 @@ if __name__ == "__main__":
 
     with_psf_telescope = np.maximum(with_psf_telescope, 0.0)
     with_psf_telescope_unl = np.maximum(with_psf_telescope_unl, 0.0)
+
+    print("ZP:", zp)
+    print("Conversion factor:", conv)
+    print("Sigma real 10nJy:", sigma_real_10nJy)
+    print("Sigma real counts:", sigma_real_counts)
+
+    print("Total flux HR:", with_psf.sum())
+    print("Total flux rebinned:", with_psf_telescope.sum())
+
+    signal_10nJy = counts2_10nJy(with_psf_telescope, zp)
+
+    print("Maximum signal 10nJy:", signal_10nJy.max())
+    print("Maximum S/N:", signal_10nJy.max() / sigma_real_10nJy)
+    
+    print("Pixels above 1 sigma:", np.sum(signal_10nJy > sigma_real_10nJy))
+    print("Pixels above 2 sigma:", np.sum(signal_10nJy > 2 * sigma_real_10nJy))
+    print("Pixels above 3 sigma:", np.sum(signal_10nJy > 3 * sigma_real_10nJy))
 
     # Add Poisson noise from the source and background, without the mean sky level
     toshow_counts = with_psf_telescope + (ob_inst.makeNoise(with_psf_telescope))
@@ -863,7 +942,7 @@ if __name__ == "__main__":
     toshow_10nJy = counts2_10nJy(toshow_counts, zp)
     
     hdu = fits.PrimaryHDU(toshow_10nJy)
-    formatHeader(hdu, ra_c, dec_c, factor*size/((npix-1)*3600), npix_ins)
+    formatHeader(hdu,ra_c,dec_c,factor * pixel_hr / 3600,npix_ins_x,sizex=sizex,sizey=sizey)
     hdu.header['BUNIT'] = '10**1 nJy'
     hdu.writeto(output_dir / f'{filters[filter_idx]}_{telescope[ntel]}.fits', overwrite=True)
 
