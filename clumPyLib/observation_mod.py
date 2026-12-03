@@ -9,7 +9,7 @@ class observation:
     Simulate observational effects on astronomical images, including photon noise, background noise, and PSF convolution.
     """
 
-    def __init__(self, size=100, Npix=100, zp=24.0, texp=2000, bkg=None, bkg_counts_in=False, mlim=None, rap=None, sn=None):
+    def __init__(self, size=100, Npix=100, zp=24.0, texp=2000, bkg=None, bkg_counts_in=False, mlim=None, rap=None, sn=None, shape=None):
         """
         Initialize the observational configuration.
 
@@ -33,6 +33,7 @@ class observation:
         self.size = size
         self.npix = Npix
         self.pixel = self.size / (self.npix-1)
+        self.shape = (Npix, Npix) if shape is None else tuple(shape)
         if bkg is not None:
             if bkg_counts_in:
                 self.bkg_counts = self.bkg
@@ -67,7 +68,7 @@ class observation:
         Returns:
             ndarray: Noise map in counts/s/pixel.
         """
-        if image.shape != (self.npix, self.npix):
+        if image.shape != self.shape:
             raise ValueError(
                 "Image dimensions do not match the observation setup."
             )
@@ -94,8 +95,13 @@ class observation:
             ndarray: PSF-convolved image.
         """
 
-        theta = np.linspace(-self.size / 2.0, self.size / 2.0, self.npix)
-        x, y = np.meshgrid(theta, theta)
+        ny, nx = self.shape
+
+        theta_x = np.linspace(-(nx - 1) * self.pixel / 2, (nx - 1) * self.pixel / 2, nx)
+
+        theta_y = np.linspace(-(ny - 1) * self.pixel / 2, (ny - 1) * self.pixel / 2, ny)
+
+        x, y = np.meshgrid(theta_x, theta_y)
         size_psf = psf_image.shape[0] * psf_scale
         x1pix = (x + size_psf / 2.0) / psf_scale
         x2pix = (y + size_psf / 2.0) / psf_scale

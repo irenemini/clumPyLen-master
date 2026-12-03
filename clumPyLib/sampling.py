@@ -64,6 +64,21 @@ def sample_mass_dist_powerlaw(alpha: float = 2.0, xmin: float = 1e4, xmax: float
     xs=np.asarray(xs)
     return xs
 
+def sample_ages(alpha_t, t_min, t_max, N_cl, nrx=999):
+    """Sample clump ages on a logarithmic grid."""
+
+    ltmin = np.log10(t_min)
+    ltmax = np.log10(t_max)
+
+    ldx = (ltmax - ltmin) / nrx
+    lx = ltmin + (np.arange(nrx) + 0.5) * ldx
+
+    xtmp = 10.0**lx
+
+    f = xtmp**(-alpha_t)
+    f /= f.sum()
+
+    return np.random.choice(xtmp, size=N_cl, p=f)
 
 
 def create_clumps(
@@ -250,8 +265,13 @@ def create_clumps(
     age_max = read_input_file(
         PATH_TO_input_file, "age_max"
     )
+    
+    try:
+        alpha_t = read_input_file(PATH_TO_input_file, "alpha_t")
+    except KeyError:
+        alpha_t = None
 
-    # Assign fixed or uniformly sampled ages to synthetic clumps
+    # Assign fixed, uniform, or power-law ages to synthetic clumps
     if other_ages is not None:
 
         if age_min is not None or age_max is not None:
@@ -285,9 +305,17 @@ def create_clumps(
                 "and age_max >= age_min."
             )
 
-        ages_random = np.random.uniform(
-            age_min, age_max, n_synthetic
-        )
+        if alpha_t is None:
+            ages_random = np.random.uniform(
+                age_min, age_max, n_synthetic
+            )
+        else:
+            ages_random = sample_ages(
+                alpha_t=alpha_t,
+                t_min=age_min,
+                t_max=age_max,
+                N_cl=n_synthetic
+            )
 
     # Combine observed and synthetic ages
     if include_observed:

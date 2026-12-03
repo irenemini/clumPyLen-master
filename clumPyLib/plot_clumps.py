@@ -16,7 +16,7 @@ def plot_clumps(
     Plot clump properties: Mass vs R_eff and Mass vs Age with histogram.
     """
 
-    output_dir = PATH_TO_images / cluster / scenario 
+    output_dir = PATH_TO_images / cluster / scenario
     output_dir.mkdir(parents=True, exist_ok=True)
     
     r_eff = r_eff.to_value(u.pc) if hasattr(r_eff, 'to_value') else np.asarray(r_eff, dtype=float)
@@ -107,7 +107,7 @@ def plot_unlensed(seGAL_unl, pos_x_arcsec, pos_y_arcsec, gal_x, gal_y, npix_unl,
     ax.set_ylim(pos_y_pix.min() - margin_y,
                 pos_y_pix.max() + margin_y)
     
-    output_dir = PATH_TO_images / cluster / scenario / 'clumps'
+    output_dir = PATH_TO_images / cluster / scenario 
     output_dir.mkdir(parents=True, exist_ok=True)
 
     fig.savefig(output_dir / 'unlensed_points.pdf', dpi=300, bbox_inches='tight')
@@ -151,7 +151,7 @@ def plot_mass_surface_density(mass_cl, reff_pc, cluster, scenario, PATH_TO_image
     ax.legend()
     fig.tight_layout()
 
-    output_dir = PATH_TO_images / cluster / scenario / 'clumps'
+    output_dir = PATH_TO_images / cluster / scenario
     output_dir.mkdir(parents=True, exist_ok=True)
 
     fig.savefig(output_dir / 'mass_surface_density.pdf',

@@ -20,7 +20,9 @@ def init_worker(params, numba_threads):
     set_num_threads(numba_threads)
 
 
-def formatHeader(hdu: PrimaryHDU, ra_c: float, dec_c: float, pix: float, npix: int) -> None:
+def formatHeader(hdu: PrimaryHDU, ra_c: float, dec_c: float,
+                 pix: float, npix: int,
+                 sizex=None, sizey=None) -> None:
     """
     Set up the FITS header with standard WCS parameters for a 2D image.
     """
@@ -40,13 +42,23 @@ def formatHeader(hdu: PrimaryHDU, ra_c: float, dec_c: float, pix: float, npix: i
     header['CD2_2'] = pix
 
     # Image size and reference pixel
+    ny, nx = hdu.data.shape
+
     header['NAXIS'] = 2
-    header['CRPIX1'] = (npix + 1) / 2
-    header['CRPIX2'] = (npix + 1) / 2
+    header['CRPIX1'] = (nx + 1) / 2
+    header['CRPIX2'] = (ny + 1) / 2
+
+    if sizex is not None and sizey is not None:
+        x_center = np.mean(sizex)
+        y_center = np.mean(sizey)
+
+        header['CRPIX1'] -= x_center / (pix * 3600)
+        header['CRPIX2'] -= y_center / (pix * 3600)
+
     header['CRVAL1'] = ra_c
     header['CRVAL2'] = dec_c
-    header['NAXIS1'] = npix
-    header['NAXIS2'] = npix
+    header['NAXIS1'] = nx
+    header['NAXIS2'] = ny
 
 def attribute_mag(
     telescope,
@@ -389,7 +401,8 @@ def mag2counts(zp, mag):
 def counts2_10nJy(counts, zp_instr):
     return counts * 10**(-0.4*(zp_instr - 28.9))
 
-def add_patch_to_image(global_img, patch_img, xi, yi, size, npix):
+def add_patch_to_image(global_img, patch_img, xi, yi,
+                       size, npix, sizex=None, sizey=None):
     """
     Add a rendered patch to the global image.
 
@@ -398,12 +411,26 @@ def add_patch_to_image(global_img, patch_img, xi, yi, size, npix):
     """
 
     ph, pw = patch_img.shape
+    ny, nx = global_img.shape
 
-    pix_scale = size / npix
+    if sizex is None and sizey is None:
 
-    # Compute the patch boundaries in global pixel coordinates
-    x0 = int(round((xi + size / 2) / pix_scale - pw / 2))
-    y0 = int(round((yi + size / 2) / pix_scale - ph / 2))
+        pix_scale = size / npix
+
+        # Compute the patch boundaries in global pixel coordinates
+        x0 = int(round((xi + size / 2) / pix_scale - pw / 2))
+        y0 = int(round((yi + size / 2) / pix_scale - ph / 2))
+
+    elif sizex is not None and sizey is not None:
+
+        pix_x = (sizex[1] - sizex[0]) / nx
+        pix_y = (sizey[1] - sizey[0]) / ny
+
+        x0 = int(round((xi - sizex[0]) / pix_x - pw / 2))
+        y0 = int(round((yi - sizey[0]) / pix_y - ph / 2))
+
+    else:
+        raise ValueError("Both sizex and sizey must be provided.")
 
     x1 = x0 + pw
     y1 = y0 + ph
@@ -411,8 +438,8 @@ def add_patch_to_image(global_img, patch_img, xi, yi, size, npix):
     # Clip the patch to the global image boundaries
     gx0 = max(0, x0)
     gy0 = max(0, y0)
-    gx1 = min(npix, x1)
-    gy1 = min(npix, y1)
+    gx1 = min(nx, x1)
+    gy1 = min(ny, y1)
 
     # Skip patches entirely outside the image
     if gx0 >= gx1 or gy0 >= gy1:
