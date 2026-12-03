@@ -9,6 +9,7 @@ output/fits							# output dir for fits files				PATH_TO_fits
 output/host_catalogue						# output dir for host param				PATH_TO_host
 output/immagini							# output dir for images					PATH_TO_images
 test_massimo							# Depending on Schechter				scenario
+None    							# Image-plane region identifier 'A' 'B' 'C'   		region
 lenstool                                  			# Lens modelling software                 		lens_model
 None					    			# GLAFIC FITS cube                         		glafic_file
 342.183210   							# Reference right ascension in degrees    		ra_c
@@ -33,13 +34,15 @@ S1063								# CLUSTER name 						cluster
 '342.18321 -44.530878'						# CLUSTER coordinates in degrees 			coords 
 1.0e9								# SOURCE mass total in M_sol 				mass_source 
 3.6045								# SOURCE redshift 					zs
-80.0								# SOURCE lensed size in arcsec				size
+80.0								# SOURCE default lensed size in arcsec			size
 4.0								# SOURCE size in arcsec - unlensed 			size_unl
+None		           					# Image-plane x boundaries in arcsec [7.2, 15.2][-11.2, -3.2][30.6, 38.6]  	        sizex
+None		           					# Image-plane y boundaries in arcsec [-24.8, -16.8][-33.2, -25.2][28.2, 36.2]           sizey
 5.03796								# SOURCE x position in arcsec 				gal_x 
 2.61722								# SOURCE y position in arcsec 				gal_y 
 yes								# Include the disk component     			ask_disk
 no								# Include the bulge component    			ask_bulge
-0.0	    							# Bulge-to-total host stellar mass ratio     		B_T
+0.0	    							# Bulge-to-total source stellar mass ratio     		B_T
 7.205254e5							# SOURCE mass disk in M_sol (from Bpp)		 	mass_disk_ref
 0.20								# SOURCE Reff disk in arcsec				Re_disk
 1.0								# SOURCE disk Sersic index				n_disk
@@ -71,7 +74,7 @@ None								#SOURCE bulge age					bulge_age
 None								# Fixed synthetic clump age (yr)			other_ages	
 5e6								# Minimum synthetic clump age (yr)			age_min
 1e8								# Maximum synthetic clump age (yr)			age_max
-0.1								# CLUMPS mass fraction 					fsub
+0.1								# Fraction of total disk mass in clumps 		fsub
 [81208.67, 71116.67]						# Exposure times JWST/SW				Texp_J_SW
 [80352.00, 70080.00, 60264.00, 141860.00]			# Exposure times JWST/LW				Texp_J_LW 
 [0.00251986, 0.00230289]					# Flux sky JWST/SW in 10nJy				Sigma_real_10nJy_J_SW 
